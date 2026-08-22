@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Frunapoly - Tarjetas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #0d0d11;
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Botón Flotante de Audio */
+        .audio-control-btn {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            z-index: 10;
+            background: rgba(25, 25, 30, 0.85);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            transition: transform 0.2s ease;
+        }
+
+        .audio-control-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* Canvas de Fondo Animado */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 18, 24, 0.45), rgba(18, 18, 24, 0.65)),
+                        radial-gradient(circle, transparent 20%, #000 130%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .main-logo-img {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 12px rgba(211, 47, 47, 0.6));
+            margin-bottom: 8px;
+            transition: transform 0.3s ease;
+        }
+
+        .main-logo-img:hover {
+            transform: scale(1.05);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #ffffff;
+            text-shadow: 0 0 12px rgba(211, 47, 47, 0.7), 2px 2px 4px rgba(0,0,0,0.9);
+        }
+
+        p.subtitle {
+            font-size: 0.85rem;
+            color: #bbb;
+            margin-top: 4px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Selección de Mazos */
+        .selection-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            width: 100%;
+        }
+
+        .card-btn {
+            background: rgba(25, 25, 30, 0.85);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        }
+
+        .card-btn:active {
+            transform: scale(0.95);
+        }
+
+        .card-btn img {
+            max-width: 100%;
+            height: 75px;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6));
+            transition: transform 0.3s ease;
+            mix-blend-mode: multiply;
+        }
+
+        .card-btn:hover img {
+            transform: scale(1.04);
+        }
+
+        /* Display de Tarjeta */
+        .card-display {
+            display: none;
+            width: 100%;
+        }
+
+        .flip-card {
+            width: 100%;
+            min-height: 330px;
+            border-radius: 24px;
+            padding: 28px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 3px solid #fff;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.6) rotate(-5deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .flip-card.kizano-theme {
+            background: linear-gradient(135deg, #b71c1c 0%, #d32f2f 100%);
+            border-color: #ff8a80;
+            color: #ffffff;
+        }
+
+        .flip-card.boleta-theme {
+            background: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+            border-color: #ffffff;
+            color: #212121;
+        }
+
+        .card-badge {
+            font-size: 0.85rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            padding: 6px 16px;
+            border-radius: 20px;
+            letter-spacing: 1.5px;
+        }
+
+        .kizano-theme .card-badge {
+            background: rgba(0, 0, 0, 0.35);
+            color: #ffcdd2;
+        }
+
+        .boleta-theme .card-badge {
+            background: #212121;
+            color: #ffffff;
+        }
+
+        .card-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            line-height: 1.5;
+            margin: 20px 0;
+            word-wrap: break-word;
+        }
+
+        .action-btn {
+            border: none;
+            padding: 14px 28px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 100%;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .kizano-theme .action-btn {
+            background-color: #121212;
+            color: #ffffff;
+        }
+
+        .boleta-theme .action-btn {
+            background-color: #d32f2f;
+            color: #ffffff;
+        }
+
+        .footer-tag {
+            margin-top: 25px;
+            font-size: 0.75rem;
+            color: #888;
+            letter-spacing: 1px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Botón de Silenciar / Reproducir Música -->
+    <button id="toggleAudio" class="audio-control-btn" onclick="toggleMusic()">🔊</button>
+
+    <!-- Audio MP3 Local -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="vaca.mp3" type="audio/mpeg">
+    </audio>
+
+    <canvas id="bgCanvas"></canvas>
+    <div class="grid-overlay"></div>
+
+    <div class="container">
+        <header>
+            <img src="fruna.png" alt="Frunapoly Logo" class="main-logo-img">
+            <h1>FRUNAPOLY</h1>
+            <p class="subtitle">Escanea y saca tu suerte al azar</p>
+        </header>
+
+        <div id="selectionScreen" class="selection-screen">
+            <div class="card-btn" onclick="drawCard('boleta')">
+                <img src="frunapoly(1).png" alt="La Boleta">
+            </div>
+
+            <div class="card-btn" onclick="drawCard('kizano')">
+                <img src="frunapoly.png" alt="Kizano">
+            </div>
+        </div>
+
+        <div id="cardDisplay" class="card-display">
+            <div id="flipCard" class="flip-card">
+                <div id="cardBadge" class="card-badge">TIPO</div>
+                <div id="cardText" class="card-text">Texto de la tarjeta...</div>
+                <button class="action-btn" onclick="resetSelection()">Volver al Inicio</button>
+            </div>
+        </div>
+
+        <div class="footer-tag">FRUNAPOLY</div>
+    </div>
+
+    <script>
+        const bgMusic = document.getElementById('bgMusic');
+        const audioBtn = document.getElementById('toggleAudio');
+        let musicStarted = false;
+
+        // Inicia el audio con el primer click/tap del usuario
+        function startAudioOnInteraction() {
+            if (!musicStarted) {
+                bgMusic.play().then(() => {
+                    musicStarted = true;
+                    audioBtn.textContent = '🔊';
+                }).catch(err => console.log("Permiso de audio requerido", err));
+            }
+        }
+
+        document.addEventListener('click', startAudioOnInteraction, { once: true });
+        document.addEventListener('touchstart', startAudioOnInteraction, { once: true });
+
+        function toggleMusic() {
+            if (bgMusic.paused) {
+                bgMusic.play();
+                musicStarted = true;
+                audioBtn.textContent = '🔊';
+            } else {
+                bgMusic.pause();
+                audioBtn.textContent = '🔇';
+            }
+        }
+
+        // --- ANIMACIÓN RETRO DE FONDO ---
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        const gridSize = 24;
+        const lines = [];
+        const colors = ['#e53935', '#43a047', '#1e88e5', '#fdd835'];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class LightLine {
+            constructor() { this.reset(); }
+            reset() {
+                this.horizontal = Math.random() > 0.5;
+                if (this.horizontal) {
+                    this.x = Math.random() > 0.5 ? 0 : width;
+                    this.y = Math.floor(Math.random() * (height / gridSize)) * gridSize;
+                    this.vx = (this.x === 0 ? 1 : -1) * (2 + Math.random() * 3);
+                    this.vy = 0;
+                } else {
+                    this.x = Math.floor(Math.random() * (width / gridSize)) * gridSize;
+                    this.y = Math.random() > 0.5 ? 0 : height;
+                    this.vx = 0;
+                    this.vy = (this.y === 0 ? 1 : -1) * (2 + Math.random() * 3);
+                }
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.length = 40 + Math.random() * 80;
+                this.history = [];
+            }
+            update() {
+                this.history.push({ x: this.x, y: this.y });
+                if (this.history.length > this.length) this.history.shift();
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < -100 || this.x > width + 100 || this.y < -100 || this.y > height + 100) this.reset();
+            }
+            draw() {
+                if (this.history.length < 2) return;
+                ctx.beginPath();
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 3;
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 8;
+                ctx.moveTo(this.history[0].x, this.history[0].y);
+                for (let i = 1; i < this.history.length; i++) ctx.lineTo(this.history[i].x, this.history[i].y);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        for (let i = 0; i < 22; i++) lines.push(new LightLine());
+
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < width; x += gridSize) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+            }
+            for (let y = 0; y < height; y += gridSize) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = '#0d0d11';
+            ctx.fillRect(0, 0, width, height);
+            drawGrid();
+            lines.forEach(line => { line.update(); line.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // --- MAZOS DE TARJETAS ---
+        const bancoTarjetas = {
+            boleta: [
+                { id: 1, texto: "(Sal de la Cárcel Gratis): Candado oxidado y guardias durmiendo. Sal gratis de la Cárcel." },
+                { id: 2, texto: "(Vete a la Cárcel): Te quedaste raja en el vagón y terminaste en cocheras. Ve a la Colina 1." },
+                { id: 3, texto: "Milagro culiao. Avanza al inicio y cóbrate." },
+                { id: 4, texto: "Warén en la vía. Retrocede 3 casillas." },
+                { id: 5, texto: "Fuiste a dar jugo a Plaza Italia. Ve a Baquedano." },
+                { id: 6, texto: "¿Cómo hiciste esa combinación fantasma? Ve a la casilla de L5 más cercana." },
+                { id: 7, texto: "Explotó un transformador y tocó pagar Uber. Avanza donde querái." },
+                { id: 8, texto: "Te fuiste al lado contrario por hueón. Ve a Lo Ovalle." },
+                { id: 9, texto: "Pasó un vagón pelado sin olor a axila. Avanza 4 casillas." },
+                { id: 10, texto: "Una línea colapsó y se llenaron las estaciones. Retrocede 2 casillas." },
+                { id: 11, texto: "Te robaron tus cosas. Llega a Bío Bío a recuperar el celu." },
+                { id: 12, texto: "Te bajaste una estación antes por pajarón. Retrocede 1 casilla." },
+                { id: 13, texto: "Pasadizo secreto pasao a meado. Avanza 5 casillas." },
+                { id: 14, texto: "Tiraron una mochila a las vías. Pierdes 1 turno." },
+                { id: 15, texto: "Trámite pajero en el centro. Ve a Plaza de Armas." },
+                { id: 16, texto: "Torniquetes liberados por protesta. Pasa gratis por la siguiente estación." },
+                { id: 17, texto: "Un choro pateó la puerta del vagón y la trabó. Pierdes 1 turno." },
+                { id: 18, texto: "A los creadores no les gusta Ñuñoa. Llega hasta esa estación y pierdes 1 turno." },
+                { id: 19, texto: "Lograste llegar al vagón a tiempo. Tira los dados de nuevo." },
+                { id: 20, texto: "La micro te dejó en el fin del mundo. Ve al extremo de tu punto." },
+                { id: 21, texto: "Torniquetes rotos por simios saltando. Paga 1 luca por estación cerrada." },
+                { id: 22, texto: "Fachada rayada con garabatos rancios. Paga 5 lucas al banco." },
+                { id: 23, texto: "Se cayó el sistema Plop!. Paga $1.500 por cada propiedad." },
+                { id: 24, texto: "Limpieza de meado y grafitis. Paga 2 lucas al banco." },
+                { id: 25, texto: "Pintura rasca para disimular la mugre. Paga 3 lucas al banco." }
+            ],
+            kizano: [
+                { id: 1, texto: "(Sal de la Cárcel Gratis): El gendarme está comprao. Conserva esta carta para salir gratis de la Cárcel." },
+                { id: 2, texto: "(Vete a la Cárcel): Evadiste al lado de los fiscalizadores (qué awueonao xd). Ve directo a Colina 2." },
+                { id: 3, texto: "Pagaron la beca. Recibes 15 lucas." },
+                { id: 4, texto: "Te offerediste en la esquina. Cobra 12 lucas." },
+                { id: 5, texto: "Ganaste en una partida de UNO. Cobra 2 lucas a cada jugador por picados." },
+                { id: 6, texto: "Encontraste un billete arrugado en tu chaqueta. Cobra $4.500." },
+                { id: 7, texto: "Salió la devolución del SII. Recibes 20 lucas del banco." },
+                { id: 8, texto: "Pediste permiso para salir a jugar y tu pareja te dio pa'l pasaje (macabeo). Cobra 3 lucas." },
+                { id: 9, texto: "Vendiste una copia del Frunapoly en Marketplace. Cobra 8 lucas." },
+                { id: 10, texto: "Te encontraste unas monedas tiradas. Cobra 5 lucas." },
+                { id: 11, texto: "Un careraja al fin te pagó una deuda vieja. Cobra 10 lucas." },
+                { id: 12, texto: "Le ganaste una apuesta tonta a un gil. Cobra $2.500." },
+                { id: 13, texto: "Te cayó el cashback. Cobra $1.500." },
+                { id: 14, texto: "Raspaste un Kizano trucho y le pegaste a un premio menor. Cobra 6 lucas." },
+                { id: 15, texto: "Se te cayó la caja de huevos al suelo saliendo del almacén. Pagas $5.000 al banco." },
+                { id: 16, texto: "Te sacaron un parte por existir. Paga $3.500." },
+                { id: 17, texto: "Bajón nefasto de tres completos fríos a las 4 AM. Pagas $6.500." },
+                { id: 18, texto: "Te robaron el celu. Paga 8 lucas y pierdes $3.500." },
+                { id: 19, texto: "Se canceló el mes de prueba del Cachaitunes. Pagas $4.500." },
+                { id: 20, texto: "Se te cayó la Plop! Paga 3 lucas." },
+                { id: 21, texto: "Tomaste la misma línea dos veces en menos de una hora. Paga 2 lucas." },
+                { id: 22, texto: "Perdiste una apuesta y te tocó invitar los completos. Paga 1 luca a cada jugador y $1.500 al banco." },
+                { id: 23, texto: "Salió una tarjeta Plop! exclusiva. Paga 2 lucas." },
+                { id: 24, texto: "Te fuiste de hocico en la calle y rompiste la pantalla del celu. Paga 10 lucas." },
+                { id: 25, texto: "Te tocó poner la cuota obligatoria para el carbón de la junta. Pon 5 lucas al banco." }
+            ]
+        };
+
+        function drawCard(deck) {
+            startAudioOnInteraction();
+
+            const cards = bancoTarjetas[deck];
+            const randomIndex = Math.floor(Math.random() * cards.length);
+            const card = cards[randomIndex];
+
+            const selectionScreen = document.getElementById('selectionScreen');
+            const cardDisplay = document.getElementById('cardDisplay');
+            const flipCard = document.getElementById('flipCard');
+            const cardBadge = document.getElementById('cardBadge');
+            const cardText = document.getElementById('cardText');
+
+            if (deck === 'kizano') {
+                flipCard.className = 'flip-card kizano-theme';
+                cardBadge.textContent = 'KIZANO';
+            } else {
+                flipCard.className = 'flip-card boleta-theme';
+                cardBadge.textContent = 'LA BOLETA';
+            }
+
+            cardText.textContent = card.texto;
+            selectionScreen.style.display = 'none';
+            cardDisplay.style.display = 'block';
+        }
+
+        function resetSelection() {
+            document.getElementById('cardDisplay').style.display = 'none';
+            document.getElementById('selectionScreen').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
